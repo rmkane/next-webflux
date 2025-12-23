@@ -6,6 +6,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.acme.api.model.StockUpdate;
+import com.acme.api.service.StockTickerService;
+
+import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -16,7 +21,10 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 @CrossOrigin(origins = {"http://localhost:3000", "http://localhost:3001"})
+@RequiredArgsConstructor
 public class ApiController {
+
+    private final StockTickerService stockTickerService;
 
     @GetMapping("/hello")
     public Mono<Map<String, String>> hello() {
@@ -39,6 +47,24 @@ public class ApiController {
                     return event;
                 })
                 .take(10); // Limit to 10 events for demo
+    }
+
+    @GetMapping(value = "/stocks/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<StockUpdate> streamStockUpdates() {
+        return stockTickerService.streamUpdates();
+    }
+
+    @GetMapping("/stocks")
+    public Mono<Map<String, Object>> getAllStocks() {
+        return Mono.just(Map.of(
+                "tickers", stockTickerService.getAllTickers().stream()
+                        .map(t -> Map.of(
+                                "symbol", t.getSymbol(),
+                                "name", t.getName(),
+                                "price", t.getPrice()
+                        ))
+                        .toList()
+        ));
     }
 
     @GetMapping("/items")
